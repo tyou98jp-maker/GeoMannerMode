@@ -1,508 +1,468 @@
 name: Build Android APK
 
 on:
-workflow_dispatch:
-push:
-branches: [ "main" ]
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
 
 jobs:
-build:
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Set up JDK 17
-    uses: actions/setup-java@v4
-    with:
-      java-version: '17'
-      distribution: 'temurin'
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-  - name: Setup Gradle
-    uses: gradle/actions/setup-gradle@v4
-    with:
-      gradle-version: '8.7'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-  - name: Generate Project & Build Debug APK
-    run: |
-      mkdir -p app/src/main/java/com/example/geomannermode
+      - name: Generate Project & Build Debug APK
+        run: |
+          mkdir -p app/src/main/java/com/example/geomannermode
 
-      echo "android.useAndroidX=true" > gradle.properties
-      echo "android.enableJetifier=true" >> gradle.properties
+          echo "android.useAndroidX=true" > gradle.properties
+          echo "android.enableJetifier=true" >> gradle.properties
 
-      cat << 'EOF' > settings.gradle.kts
-      pluginManagement {
-          repositories {
-              google()
-              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-              mavenCentral()
-              gradlePluginPortal()
-          }
-      }
-      dependencyResolutionManagement {
-          repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-          repositories {
-              google()
-              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-              mavenCentral()
-          }
-      }
-      rootProject.name = "GeoMannerMode"
-      include(":app")
-      EOF
-
-      cat << 'EOF' > build.gradle.kts
-      plugins {
-          id("com.android.application") version "8.5.2" apply false
-          id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-      }
-      EOF
-
-      cat << 'EOF' > app/build.gradle.kts
-      plugins {
-          id("com.android.application")
-          id("org.jetbrains.kotlin.android")
-      }
-      android {
-          namespace = "com.example.geomannermode"
-          compileSdk = 34
-          defaultConfig {
-              applicationId = "com.example.geomannermode"
-              minSdk = 26
-              targetSdk = 34
-              versionCode = 2
-              versionName = "2.0"
-          }
-          buildTypes {
-              release { isMinifyEnabled = false }
-          }
-          compileOptions {
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
-          }
-          kotlinOptions {
-              jvmTarget = "17"
-          }
-      }
-      dependencies {
-          implementation("androidx.core:core-ktx:1.13.1")
-          implementation("androidx.appcompat:appcompat:1.7.0")
-          implementation("com.google.android.gms:play-services-location:21.3.0")
-      }
-      EOF
-
-      cat << 'EOF' > app/src/main/AndroidManifest.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-          <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-          <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-          <application
-              android:allowBackup="true"
-              android:label="GeoMannerMode"
-              android:supportsRtl="true"
-              android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
-              <activity
-                  android:name=".MainActivity"
-                  android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                  </intent-filter>
-              </activity>
-              <receiver
-                  android:name=".GeofenceBroadcastReceiver"
-                  android:enabled="true"
-                  android:exported="true" />
-          </application>
-      </manifest>
-      EOF
-
-      cat << 'EOF' > app/src/main/java/com/example/geomannermode/GeofenceBroadcastReceiver.kt
-      package com.example.geomannermode
-      import android.content.BroadcastReceiver
-      import android.content.Context
-      import android.content.Intent
-      import android.media.AudioManager
-      import android.widget.Toast
-      import com.google.android.gms.location.Geofence
-      import com.google.android.gms.location.GeofencingEvent
-
-      class GeofenceBroadcastReceiver : BroadcastReceiver() {
-          override fun onReceive(context: Context, intent: Intent) {
-              val geofencingEvent = GeofencingEvent.fromIntent(intent) ?: return
-              if (geofencingEvent.hasError()) return
-              if (geofencingEvent.geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER) {
-                  val triggeringGeofences = geofencingEvent.triggeringGeofences ?: return
-                  val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                  for (geofence in triggeringGeofences) {
-                      val id = geofence.requestId
-                      if (id.startsWith("ON_")) {
-                          audioManager.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-                          Toast.makeText(context, "エリア侵入: マナーモードONにしました", Toast.LENGTH_SHORT).show()
-                      } else if (id.startsWith("OFF_")) {
-                          audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
-                          Toast.makeText(context, "エリア侵入: マナーモードを解除しました", Toast.LENGTH_SHORT).show()
-                      }
-                  }
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  mavenCentral()
+                  gradlePluginPortal()
               }
           }
-      }
-      EOF
-
-      cat << 'EOF' > app/src/main/java/com/example/geomannermode/MainActivity.kt
-      package com.example.geomannermode
-      import android.Manifest
-      import android.annotation.SuppressLint
-      import android.app.NotificationManager
-      import android.app.PendingIntent
-      import android.content.Context
-      import android.content.Intent
-      import android.content.pm.PackageManager
-      import android.graphics.Color
-      import android.os.Bundle
-      import android.provider.Settings
-      import android.text.InputType
-      import android.widget.*
-      import androidx.appcompat.app.AlertDialog
-      import androidx.appcompat.app.AppCompatActivity
-      import androidx.core.app.ActivityCompat
-      import com.google.android.gms.location.*
-      import org.json.JSONArray
-      import org.json.JSONObject
-
-      class MainActivity : AppCompatActivity() {
-          private lateinit var geofencingClient: GeofencingClient
-          private lateinit var fusedLocationClient: FusedLocationProviderClient
-          private lateinit var statusText: TextView
-          private lateinit var listContainer: LinearLayout
-          private val prefs by lazy { getSharedPreferences("geo_areas_prefs", Context.MODE_PRIVATE) }
-
-          data class Area(
-              val id: String,
-              val name: String,
-              val lat: Double,
-              val lng: Double,
-              val radius: Float,
-              val isMannerOn: Boolean
-          )
-
-          private val areas = mutableListOf<Area>()
-
-          override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              geofencingClient = LocationServices.getGeofencingClient(this)
-              fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-
-              loadAreas()
-
-              val scroll = ScrollView(this)
-              val root = LinearLayout(this).apply {
-                  orientation = LinearLayout.VERTICAL
-                  setPadding(40, 48, 40, 60)
-              }
-
-              val title = TextView(this).apply {
-                  text = "GeoMannerMode 設定"
-                  textSize = 22f
-                  setTextColor(Color.BLACK)
-                  setPadding(0, 0, 0, 16)
-              }
-
-              statusText = TextView(this).apply {
-                  text = "ステータス: 待機中\n権限を許可してエリアを登録してください。"
-                  textSize = 14f
-                  setPadding(24, 24, 24, 24)
-                  setBackgroundColor(Color.parseColor("#EEF2FF"))
-              }
-
-              val permRow = LinearLayout(this).apply {
-                  orientation = LinearLayout.HORIZONTAL
-                  setPadding(0, 20, 0, 12)
-              }
-              val btnDnd = Button(this).apply {
-                  text = "1. 音権限"
-                  layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                  setOnClickListener { requestDndPermission() }
-              }
-              val btnLoc = Button(this).apply {
-                  text = "2. 位置権限"
-                  layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                  setOnClickListener { requestLocationPermissions() }
-              }
-              permRow.addView(btnDnd)
-              permRow.addView(btnLoc)
-
-              val btnAdd = Button(this).apply {
-                  text = "＋ 新しいエリアを追加する"
-                  setBackgroundColor(Color.parseColor("#4F46E5"))
-                  setTextColor(Color.WHITE)
-                  setOnClickListener { showAddAreaDialog() }
-              }
-
-              val btnStart = Button(this).apply {
-                  text = "▶ 登録エリアのGPS監視を開始"
-                  setOnClickListener { registerAllGeofences() }
-              }
-
-              val btnStop = Button(this).apply {
-                  text = "■ GPS監視を停止"
-                  setOnClickListener { stopAllGeofences() }
-              }
-
-              val listTitle = TextView(this).apply {
-                  text = "登録済みエリア一覧"
-                  textSize = 16f
-                  setTextColor(Color.DKGRAY)
-                  setPadding(0, 32, 0, 12)
-              }
-
-              listContainer = LinearLayout(this).apply {
-                  orientation = LinearLayout.VERTICAL
-              }
-
-              root.addView(title)
-              root.addView(statusText)
-              root.addView(permRow)
-              root.addView(btnAdd)
-              root.addView(btnStart)
-              root.addView(btnStop)
-              root.addView(listTitle)
-              root.addView(listContainer)
-              scroll.addView(root)
-              setContentView(scroll)
-
-              renderAreas()
-          }
-
-          private fun requestDndPermission() {
-              val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-              if (!nm.isNotificationPolicyAccessGranted) {
-                  startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-              } else {
-                  Toast.makeText(this, "マナーモード変更権限は許可済みです", Toast.LENGTH_SHORT).show()
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  mavenCentral()
               }
           }
+          rootProject.name = "GeoMannerMode"
+          include(":app")
+          EOF
 
-          private fun requestLocationPermissions() {
-              val permissions = arrayOf(
-                  Manifest.permission.ACCESS_FINE_LOCATION,
-                  Manifest.permission.ACCESS_COARSE_LOCATION
-              )
-              ActivityCompat.requestPermissions(this, permissions, 100)
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
           }
+          EOF
 
-          @SuppressLint("MissingPermission")
-          private fun showAddAreaDialog() {
-              val layout = LinearLayout(this).apply {
-                  orientation = LinearLayout.VERTICAL
-                  setPadding(50, 30, 50, 10)
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.example.geomannermode"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.geomannermode"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 2
+                  versionName = "2.0"
               }
-              val nameInput = EditText(this).apply { hint = "エリア名（例: 会社・自宅）" }
-              val latInput = EditText(this).apply {
-                  hint = "緯度 (例: 38.1715)"
-                  inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+              buildTypes {
+                  release { isMinifyEnabled = false }
               }
-              val lngInput = EditText(this).apply {
-                  hint = "経度 (例: 140.8919)"
-                  inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
               }
-              val btnNow = Button(this).apply {
-                  text = "現在地を自動入力"
-                  setOnClickListener {
-                      if (ActivityCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION)
-                          != PackageManager.PERMISSION_GRANTED
-                      ) {
-                          Toast.makeText(this@MainActivity, "先に「2. 位置権限」を許可してください", Toast.LENGTH_SHORT).show()
-                          return@setOnClickListener
-                      }
-                      fusedLocationClient.lastLocation.addOnSuccessListener { loc ->
-                          if (loc != null) {
-                              latInput.setText(String.format("%.6f", loc.latitude))
-                              lngInput.setText(String.format("%.6f", loc.longitude))
-                          } else {
-                              Toast.makeText(this@MainActivity, "現在地を取得できませんでした", Toast.LENGTH_SHORT).show()
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.gms:play-services-location:21.3.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+              <application
+                  android:allowBackup="true"
+                  android:label="GeoMannerMode"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <receiver
+                      android:name=".GeofenceBroadcastReceiver"
+                      android:enabled="true"
+                      android:exported="true" />
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/geomannermode/GeofenceBroadcastReceiver.kt
+          package com.example.geomannermode
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+          import android.media.AudioManager
+          import android.widget.Toast
+          import com.google.android.gms.location.Geofence
+          import com.google.android.gms.location.GeofencingEvent
+
+          class GeofenceBroadcastReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent) {
+                  val geofencingEvent = GeofencingEvent.fromIntent(intent) ?: return
+                  if (geofencingEvent.hasError()) return
+                  if (geofencingEvent.geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER) {
+                      val triggeringGeofences = geofencingEvent.triggeringGeofences ?: return
+                      val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                      for (geofence in triggeringGeofences) {
+                          val id = geofence.requestId
+                          if (id.startsWith("ON_")) {
+                              audioManager.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+                              Toast.makeText(context, "エリア侵入: マナーモードONにしました", Toast.LENGTH_SHORT).show()
+                          } else if (id.startsWith("OFF_")) {
+                              audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                              Toast.makeText(context, "エリア侵入: マナーモードを解除しました", Toast.LENGTH_SHORT).show()
                           }
                       }
                   }
               }
-              val radiusInput = EditText(this).apply {
-                  hint = "半径メートル (例: 100)"
-                  setText("100")
-                  inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-              }
-              val modeGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-              val rbOn = RadioButton(this).apply { text = "マナーON"; isChecked = true; id = 1001 }
-              val rbOff = RadioButton(this).apply { text = "解除(通常)"; id = 1002 }
-              modeGroup.addView(rbOn)
-              modeGroup.addView(rbOff)
-
-              layout.addView(nameInput)
-              layout.addView(btnNow)
-              layout.addView(latInput)
-              layout.addView(lngInput)
-              layout.addView(radiusInput)
-              layout.addView(modeGroup)
-
-              AlertDialog.Builder(this)
-                  .setTitle("新しいエリアを登録")
-                  .setView(layout)
-                  .setPositiveButton("保存") { _, _ ->
-                      val name = nameInput.text.toString().trim()
-                      val lat = latInput.text.toString().toDoubleOrNull()
-                      val lng = lngInput.text.toString().toDoubleOrNull()
-                      val radius = radiusInput.text.toString().toFloatOrNull() ?: 100f
-                      if (name.isEmpty() || lat == null || lng == null || radius < 10f) {
-                          Toast.makeText(this, "入力内容を確認してください", Toast.LENGTH_SHORT).show()
-                          return@setPositiveButton
-                      }
-                      val isOn = modeGroup.checkedRadioButtonId == 1001
-                      val prefix = if (isOn) "ON_" else "OFF_"
-                      val area = Area(prefix + System.currentTimeMillis(), name, lat, lng, radius, isOn)
-                      areas.add(area)
-                      saveAreas()
-                      renderAreas()
-                      Toast.makeText(this, "「$name」を保存しました", Toast.LENGTH_SHORT).show()
-                  }
-                  .setNegativeButton("キャンセル", null)
-                  .show()
           }
+          EOF
 
-          private fun renderAreas() {
-              listContainer.removeAllViews()
-              if (areas.isEmpty()) {
-                  val empty = TextView(this).apply {
-                      text = "まだエリアが登録されていません。\n上の「＋ 新しいエリアを追加する」から登録してください。"
-                      setPadding(16, 24, 16, 24)
+          cat << 'EOF' > app/src/main/java/com/example/geomannermode/MainActivity.kt
+          package com.example.geomannermode
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.graphics.Color
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.text.InputType
+          import android.widget.*
+          import androidx.appcompat.app.AlertDialog
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.app.ActivityCompat
+          import com.google.android.gms.location.*
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          class MainActivity : AppCompatActivity() {
+              private lateinit var geofencingClient: GeofencingClient
+              private lateinit var fusedLocationClient: FusedLocationProviderClient
+              private lateinit var statusText: TextView
+              private lateinit var listContainer: LinearLayout
+              private val prefs by lazy { getSharedPreferences("geo_areas_prefs", Context.MODE_PRIVATE) }
+
+              data class Area(
+                  val id: String,
+                  val name: String,
+                  val lat: Double,
+                  val lng: Double,
+                  val radius: Float,
+                  val isMannerOn: Boolean
+              )
+
+              private val areas = mutableListOf<Area>()
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  geofencingClient = LocationServices.getGeofencingClient(this)
+                  fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
+
+                  loadAreas()
+
+                  val scroll = ScrollView(this)
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(40, 48, 40, 60)
                   }
-                  listContainer.addView(empty)
-                  return
-              }
-              for (area in areas) {
-                  val card = LinearLayout(this).apply {
+
+                  val title = TextView(this).apply {
+                      text = "GeoMannerMode 設定"
+                      textSize = 22f
+                      setTextColor(Color.BLACK)
+                      setPadding(0, 0, 0, 16)
+                  }
+
+                  statusText = TextView(this).apply {
+                      text = "ステータス: 待機中\n権限を許可してエリアを登録してください。"
+                      textSize = 14f
+                      setPadding(24, 24, 24, 24)
+                      setBackgroundColor(Color.parseColor("#EEF2FF"))
+                  }
+
+                  val permRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
-                      setPadding(24, 20, 24, 20)
-                      setBackgroundColor(if (area.isMannerOn) Color.parseColor("#E0E7FF") else Color.parseColor("#D1FAE5"))
-                      val params = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      )
-                      params.setMargins(0, 0, 0, 16)
-                      layoutParams = params
+                      setPadding(0, 20, 0, 12)
                   }
-                  val info = TextView(this).apply {
-                      val modeLabel = if (area.isMannerOn) "🔇 マナーON" else "🔔 解除(通常)"
-                      text = "${area.name}  [$modeLabel]\n半径: ${area.radius.toInt()}m (${String.format("\%.4f", area.lat)}, ${String.format("%.4f", area.lng)})"
-                      textSize = 13f
+                  val btnDnd = Button(this).apply {
+                      text = "1. 音権限"
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                      setOnClickListener { requestDndPermission() }
                   }
-                  val btnDel = Button(this).apply {
-                      text = "削除"
+                  val btnLoc = Button(this).apply {
+                      text = "2. 位置権限"
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                      setOnClickListener { requestLocationPermissions() }
+                  }
+                  permRow.addView(btnDnd)
+                  permRow.addView(btnLoc)
+
+                  val btnAdd = Button(this).apply {
+                      text = "＋ 新しいエリアを追加する"
+                      setBackgroundColor(Color.parseColor("#4F46E5"))
+                      setTextColor(Color.WHITE)
+                      setOnClickListener { showAddAreaDialog() }
+                  }
+
+                  val btnStart = Button(this).apply {
+                      text = "▶ 登録エリアのGPS監視を開始"
+                      setOnClickListener { registerAllGeofences() }
+                  }
+
+                  val btnStop = Button(this).apply {
+                      text = "■ GPS監視を停止"
+                      setOnClickListener { stopAllGeofences() }
+                  }
+
+                  val listTitle = TextView(this).apply {
+                      text = "登録済みエリア一覧"
+                      textSize = 16f
+                      setTextColor(Color.DKGRAY)
+                      setPadding(0, 32, 0, 12)
+                  }
+
+                  listContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                  }
+
+                  root.addView(title)
+                  root.addView(statusText)
+                  root.addView(permRow)
+                  root.addView(btnAdd)
+                  root.addView(btnStart)
+                  root.addView(btnStop)
+                  root.addView(listTitle)
+                  root.addView(listContainer)
+                  scroll.addView(root)
+                  setContentView(scroll)
+
+                  renderAreas()
+              }
+
+              private fun requestDndPermission() {
+                  val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  if (!nm.isNotificationPolicyAccessGranted) {
+                      startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                  } else {
+                      Toast.makeText(this, "マナーモード変更権限は許可済みです", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              private fun requestLocationPermissions() {
+                  val permissions = arrayOf(
+                      Manifest.permission.ACCESS_FINE_LOCATION,
+                      Manifest.permission.ACCESS_COARSE_LOCATION
+                  )
+                  ActivityCompat.requestPermissions(this, permissions, 100)
+              }
+
+              @SuppressLint("MissingPermission")
+              private fun showAddAreaDialog() {
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(50, 30, 50, 10)
+                  }
+                  val nameInput = EditText(this).apply { hint = "エリア名（例: 会社・自宅）" }
+                  val latInput = EditText(this).apply {
+                      hint = "緯度 (例: 38.1715)"
+                      inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+                  }
+                  val lngInput = EditText(this).apply {
+                      hint = "経度 (例: 140.8919)"
+                      inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+                  }
+                  val btnNow = Button(this).apply {
+                      text = "現在地を自動入力"
                       setOnClickListener {
-                          areas.remove(area)
+                          if (ActivityCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION)
+                              != PackageManager.PERMISSION_GRANTED
+                          ) {
+                              Toast.makeText(this@MainActivity, "先に「2. 位置権限」を許可してください", Toast.LENGTH_SHORT).show()
+                              return@setOnClickListener
+                          }
+                          fusedLocationClient.lastLocation.addOnSuccessListener { loc ->
+                              if (loc != null) {
+                                  latInput.setText(String.format("%.6f", loc.latitude))
+                                  lngInput.setText(String.format("%.6f", loc.longitude))
+                              } else {
+                                  Toast.makeText(this@MainActivity, "現在地を取得できませんでした", Toast.LENGTH_SHORT).show()
+                              }
+                          }
+                      }
+                  }
+                  val radiusInput = EditText(this).apply {
+                      hint = "半径メートル (例: 100)"
+                      setText("100")
+                      inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                  }
+                  val modeGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
+                  val rbOn = RadioButton(this).apply { text = "マナーON"; isChecked = true; id = 1001 }
+                  val rbOff = RadioButton(this).apply { text = "解除(通常)"; id = 1002 }
+                  modeGroup.addView(rbOn)
+                  modeGroup.addView(rbOff)
+
+                  layout.addView(nameInput)
+                  layout.addView(btnNow)
+                  layout.addView(latInput)
+                  layout.addView(lngInput)
+                  layout.addView(radiusInput)
+                  layout.addView(modeGroup)
+
+                  AlertDialog.Builder(this)
+                      .setTitle("新しいエリアを登録")
+                      .setView(layout)
+                      .setPositiveButton("保存") { _, _ ->
+                          val name = nameInput.text.toString().trim()
+                          val lat = latInput.text.toString().toDoubleOrNull()
+                          val lng = lngInput.text.toString().toDoubleOrNull()
+                          val radius = radiusInput.text.toString().toFloatOrNull() ?: 100f
+                          if (name.isEmpty() || lat == null || lng == null || radius < 10f) {
+                              Toast.makeText(this, "入力内容を確認してください", Toast.LENGTH_SHORT).show()
+                              return@setPositiveButton
+                          }
+                          val isOn = modeGroup.checkedRadioButtonId == 1001
+                          val prefix = if (isOn) "ON_" else "OFF_"
+                          val area = Area(prefix + System.currentTimeMillis(), name, lat, lng, radius, isOn)
+                          areas.add(area)
                           saveAreas()
                           renderAreas()
+                          Toast.makeText(this, "「$name」を保存しました", Toast.LENGTH_SHORT).show()
                       }
-                  }
-                  card.addView(info)
-                  card.addView(btnDel)
-                  listContainer.addView(card)
+                      .setNegativeButton("キャンセル", null)
+                      .show()
               }
-          }
 
-          private fun getGeofencePendingIntent(): PendingIntent {
-              val intent = Intent(this, GeofenceBroadcastReceiver::class.java)
-              return PendingIntent.getBroadcast(
-                  this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-              )
-          }
-
-          @SuppressLint("MissingPermission")
-          private fun registerAllGeofences() {
-              if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                  != PackageManager.PERMISSION_GRANTED
-              ) {
-                  Toast.makeText(this, "先に「2. 位置権限」を許可してください", Toast.LENGTH_SHORT).show()
-                  return
-              }
-              if (areas.isEmpty()) {
-                  Toast.makeText(this, "先にエリアを1つ以上登録してください", Toast.LENGTH_SHORT).show()
-                  return
-              }
-              geofencingClient.removeGeofences(getGeofencePendingIntent()).addOnCompleteListener {
-                  val list = areas.map { a ->
-                      Geofence.Builder()
-                          .setRequestId(a.id)
-                          .setCircularRegion(a.lat, a.lng, a.radius)
-                          .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                          .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
-                          .build()
+              private fun renderAreas() {
+                  listContainer.removeAllViews()
+                  if (areas.isEmpty()) {
+                      val empty = TextView(this).apply {
+                          text = "まだエリアが登録されていません。\n上の「＋ 新しいエリアを追加する」から登録してください。"
+                          setPadding(16, 24, 16, 24)
+                      }
+                      listContainer.addView(empty)
+                      return
                   }
-                  val req = GeofencingRequest.Builder().apply {
-                      setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
-                      addGeofences(list)
-                  }.build()
-                  geofencingClient.addGeofences(req, getGeofencePendingIntent()).run {
-                      addOnSuccessListener {
-                          statusText.text = "ステータス: 監視中（${areas.size}件のエリア）\n登録した円内に入ると自動で切り替わります。"
-                          Toast.makeText(this@MainActivity, "監視を開始しました", Toast.LENGTH_SHORT).show()
+                  for (area in areas) {
+                      val card = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          setPadding(24, 20, 24, 20)
+                          setBackgroundColor(if (area.isMannerOn) Color.parseColor("#E0E7FF") else Color.parseColor("#D1FAE5"))
+                          val params = LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              LinearLayout.LayoutParams.WRAP_CONTENT
+                          )
+                          params.setMargins(0, 0, 0, 16)
+                          layoutParams = params
                       }
-                      addOnFailureListener {
-                          statusText.text = "ステータス: 登録失敗\nエラー: ${it.message}\nスマホ設定で位置情報を「常に許可」にしてください。"
+                      val info = TextView(this).apply {
+                          val modeLabel = if (area.isMannerOn) "🔇 マナーON" else "🔔 解除(通常)"
+                          text = "${area.name}  [$modeLabel]\n半径: ${area.radius.toInt()}m (${String.format("\%.4f", area.lat)}, ${String.format("%.4f", area.lng)})"
+                          textSize = 13f
+                          layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                       }
+                      val btnDel = Button(this).apply {
+                          text = "削除"
+                          setOnClickListener {
+                              areas.remove(area)
+                              saveAreas()
+                              renderAreas()
+                          }
+                      }
+                      card.addView(info)
+                      card.addView(btnDel)
+                      listContainer.addView(card)
                   }
               }
-          }
 
-          private fun stopAllGeofences() {
-              geofencingClient.removeGeofences(getGeofencePendingIntent()).addOnSuccessListener {
-                  statusText.text = "ステータス: 監視停止中"
-                  Toast.makeText(this, "監視を停止しました", Toast.LENGTH_SHORT).show()
-              }
-          }
-
-          private fun saveAreas() {
-              val arr = JSONArray()
-              for (a in areas) {
-                  val obj = JSONObject()
-                  obj.put("id", a.id)
-                  obj.put("name", a.name)
-                  obj.put("lat", a.lat)
-                  obj.put("lng", a.lng)
-                  obj.put("radius", a.radius.toDouble())
-                  obj.put("isMannerOn", a.isMannerOn)
-                  arr.put(obj)
-              }
-              prefs.edit().putString("areas_json", arr.toString()).apply()
-          }
-
-          private fun loadAreas() {
-              areas.clear()
-              val raw = prefs.getString("areas_json", null) ?: return
-              val arr = JSONArray(raw)
-              for (i in 0 until arr.length()) {
-                  val o = arr.getJSONObject(i)
-                  areas.add(
-                      Area(
-                          o.getString("id"),
-                          o.getString("name"),
-                          o.getDouble("lat"),
-                          o.getDouble("lng"),
-                          o.getDouble("radius").toFloat(),
-                          o.getBoolean("isMannerOn")
-                      )
+              private fun getGeofencePendingIntent(): PendingIntent {
+                  val intent = Intent(this, GeofenceBroadcastReceiver::class.java)
+                  return PendingIntent.getBroadcast(
+                      this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                   )
               }
-          }
-      }
-      EOF
 
-      gradle assembleDebug
+              @SuppressLint("MissingPermission")
+              private fun registerAllGeofences() {
+                  if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                      != PackageManager.PERMISSION_GRANTED
+                  ) {
+                      Toast.makeText(this, "先に「2. 位置権限」を許可してください", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  if (areas.isEmpty()) {
+                      Toast.makeText(this, "先にエリアを1つ以上登録してください", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  geofencingClient.removeGeofences(getGeofencePendingIntent()).addOnCompleteListener {
+                      val list = areas.map { a ->
+                          Geofence.Builder()
+                              .setRequestId(a.id)
+                              .setCircularRegion(a.lat, a.lng, a.radius)
+                              .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                              .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+                              .build()
+                      }
+                      val req = GeofencingRequest.Builder().apply {
+                          setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                          addGeofences(list)
+                      }.build()
+                      geofencingClient.addGeofences(req, getGeofencePendingIntent()).run {
+                          addOnSuccessListener {
+                              statusText.text = "ステータス: 監視中（${areas.size}件のエリア）\n登録した円内に入ると自動で切り替わります。"
+                              Toast.makeText(this@MainActivity, "監視を開始しました", Toast.LENGTH_SHORT).show()
+                          }
+                          addOnFailureListener {
+                              statusText.text = "ステータス: 登録失敗\nエラー: ${it.message}\nスマホ設定で位置情報を「常に許可」にしてください。"
+                          }
+                      }
+                  }
+              }
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: GeoMannerMode-APK
-      path: app/build/outputs/apk/debug/app-debug.apk
+              private fun stopAllGeofences() {
+                  geofencingClient.removeGeofences(getGeofencePendingIntent()).addOnSuccessListener {
+                      statusText.text = "ステータス: 監視停止中"
+                      Toast.makeText(this, "監視を停止しました", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              private fun saveAreas() {
+                  val arr = JSONArray()
+                  for (a in areas) {
