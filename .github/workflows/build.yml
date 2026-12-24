@@ -463,6 +463,46 @@ jobs:
                   }
               }
 
-              private fun saveAreas() {
+private fun saveAreas() {
                   val arr = JSONArray()
                   for (a in areas) {
+                      val obj = JSONObject()
+                      obj.put("id", a.id)
+                      obj.put("name", a.name)
+                      obj.put("lat", a.lat)
+                      obj.put("lng", a.lng)
+                      obj.put("radius", a.radius.toDouble())
+                      obj.put("isMannerOn", a.isMannerOn)
+                      arr.put(obj)
+                  }
+                  prefs.edit().putString("areas_json", arr.toString()).apply()
+              }
+
+              private fun loadAreas() {
+                  areas.clear()
+                  val raw = prefs.getString("areas_json", null) ?: return
+                  val arr = JSONArray(raw)
+                  for (i in 0 until arr.length()) {
+                      val o = arr.getJSONObject(i)
+                      areas.add(
+                          Area(
+                              o.getString("id"),
+                              o.getString("name"),
+                              o.getDouble("lat"),
+                              o.getDouble("lng"),
+                              o.getDouble("radius").toFloat(),
+                              o.getBoolean("isMannerOn")
+                          )
+                      )
+                  }
+              }
+          }
+          EOF
+
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoMannerMode-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
