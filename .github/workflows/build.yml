@@ -1,9 +1,7 @@
 name: Build Android APK
 
 on:
-  # GitHubの「Actions」タブから手動でビルドを実行できるようにする
   workflow_dispatch:
-  # mainブランチにファイルをアップロード・更新した時に自動実行する
   push:
     branches: [ "main" ]
 
@@ -23,11 +21,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      # 3. Android SDK をセットアップ
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      # 4. Gradle Wrapper に実行権限を付与してデバッグAPKをビルド
+      # 3. 最初から入っているAndroid SDKを使ってビルド
       - name: Build Debug APK
         run: |
           if [ -f "./gradlew" ]; then
@@ -39,7 +33,7 @@ jobs:
             ./gradlew assembleDebug
           fi
 
-      # 5. 生成されたAPKファイルをダウンロード可能な成果物（Artifact）として保存
+      # 4. 生成されたAPKファイルをダウンロード可能な成果物（Artifact）として保存
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
